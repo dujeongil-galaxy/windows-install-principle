@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>重装系统时，你不知道的那些事 · Windows 安装原理一次讲透</title>
+<meta name="description" content="从主板固件、Windows PE、启动 U 盘、磁盘分区表到文件系统与保留分区，把 Windows 安装背后的完整原理拆给你看。">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1419">
+<link rel="canonical" href="https://dujeongil-galaxy.github.io/windows-install-principle/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="dujeongil-galaxy">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Windows 安装原理">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://dujeongil-galaxy.github.io/windows-install-principle/">
+<meta property="og:title" content="重装系统时，你不知道的那些事 · Windows 安装原理一次讲透">
+<meta property="og:description" content="从主板固件、Windows PE、启动 U 盘、磁盘分区表到文件系统与保留分区，把 Windows 安装背后的完整原理拆给你看。">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="重装系统时，你不知道的那些事 · Windows 安装原理一次讲透">
+<meta name="twitter:description" content="从主板固件、Windows PE、启动 U 盘、磁盘分区表到文件系统与保留分区，把 Windows 安装背后的完整原理拆给你看。">
+<link rel="icon" href="image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f1419'/%3E%3Cg fill='%234ea1ff'%3E%3Crect x='20' y='30' width='28' height='18' rx='3'/%3E%3Crect x='52' y='30' width='28' height='18' rx='3'/%3E%3Crect x='20' y='52' width='28' height='18' rx='3'/%3E%3Crect x='52' y='52' width='28' height='18' rx='3'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0f1419;
+    --bg-soft:#171e26;
+    --card:#1d2630;
+    --card-2:#232f3b;
+    --line:#2f3c4a;
+    --text:#e8eef4;
+    --text-soft:#a9b8c6;
+    --muted:#7d90a2;
+    --accent:#4ea1ff;
+    --accent-2:#2fd4a7;
+    --warn:#ffb454;
+    --danger:#ff6b6b;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    line-height:1.75;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+  /* ===== 顶部导航 ===== */
+  header.nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(15,20,25,.88);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{font-weight:700;font-size:16px;letter-spacing:.5px}
+  .brand span{color:var(--accent)}
+  nav.links{display:flex;gap:22px;flex-wrap:wrap}
+  nav.links a{color:var(--text-soft);text-decoration:none;font-size:14px}
+  nav.links a:hover{color:var(--accent)}
+
+  /* ===== Hero ===== */
+  .hero{padding:72px 0 48px;border-bottom:1px solid var(--line)}
+  .hero .tag{
+    display:inline-block;font-size:13px;color:var(--accent-2);
+    border:1px solid rgba(47,212,167,.35);border-radius:999px;padding:4px 14px;margin-bottom:22px;
+  }
+  .hero h1{font-size:clamp(28px,4.6vw,44px);line-height:1.3;font-weight:800;margin-bottom:20px}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p.lead{color:var(--text-soft);font-size:17px;max-width:760px}
+  .hero-meta{display:flex;gap:24px;margin-top:30px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+  .hero-meta b{color:var(--text-soft)}
+
+  /* ===== 核心疑问卡 ===== */
+  .questions{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:40px 0}
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .qcard .q{color:var(--warn);font-weight:700;margin-bottom:8px}
+  .qcard p{color:var(--text-soft);font-size:14.5px}
+
+  /* ===== 章节 ===== */
+  section{padding:56px 0;border-bottom:1px solid var(--line);scroll-margin-top:74px}
+  section:last-of-type{border-bottom:none}
+  .sec-head{margin-bottom:32px}
+  .sec-no{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  h2{font-size:clamp(22px,3vw,30px);margin:8px 0 12px;font-weight:800}
+  .sec-head p{color:var(--text-soft);max-width:720px}
+
+  .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+  .card h3{font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+  .card p{color:var(--text-soft);font-size:15px}
+  .card ul{margin:10px 0 0 18px;color:var(--text-soft);font-size:15px}
+  .card ul li{margin:6px 0}
+
+  .icon{
+    width:30px;height:30px;border-radius:8px;background:rgba(78,161,255,.14);
+    display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:15px;
+  }
+
+  /* ===== 启动链路流程 ===== */
+  .flow{display:flex;flex-direction:column;gap:0;margin-top:10px}
+  .flow-step{display:grid;grid-template-columns:56px 1fr;gap:20px;position:relative;padding-bottom:30px}
+  .flow-step:last-child{padding-bottom:0}
+  .flow-step::before{
+    content:"";position:absolute;left:27px;top:48px;bottom:0;width:2px;background:var(--line);
+  }
+  .flow-step:last-child::before{display:none}
+  .flow-num{
+    width:56px;height:56px;border-radius:50%;background:var(--card-2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent);z-index:1;
+  }
+  .flow-body{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .flow-body h3{font-size:17px;margin-bottom:8px}
+  .flow-body p{color:var(--text-soft);font-size:15px}
+
+  /* ===== 对比表 ===== */
+  .compare{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+  .compare th,.compare td{padding:14px 16px;border-bottom:1px solid var(--line);text-align:left}
+  .compare th{color:var(--muted);font-weight:600;font-size:13px}
+  .compare td{color:var(--text-soft)}
+  .compare tr:last-child td{border-bottom:none}
+  .compare td:first-child{color:var(--text);font-weight:600}
+  .table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+
+  /* ===== 文件结构 ===== */
+  .tree{font-family:Consolas,"Courier New",monospace;font-size:14.5px;line-height:2;color:var(--text-soft)}
+  .tree .dir{color:var(--accent);font-weight:700}
+  .tree .file{color:var(--text)}
+  .tree .note{color:var(--muted);font-family:"Noto Sans SC",sans-serif}
+  .tree-box{background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+
+  /* ===== 分区示意 ===== */
+  .disk{display:flex;flex-direction:column;gap:6px;margin:20px 0}
+  .part{border-radius:8px;padding:14px 18px;border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .part .name{font-weight:700}
+  .part .size{color:var(--muted);font-size:13.5px}
+  .part.efi{background:rgba(78,161,255,.12);border-color:rgba(78,161,255,.3)}
+  .part.msr{background:rgba(125,144,162,.12);border-color:var(--line)}
+  .part.data{background:rgba(47,212,167,.1);border-color:rgba(47,212,167,.3)}
+  .part.rec{background:rgba(255,180,84,.1);border-color:rgba(255,180,84,.3)}
+
+  /* ===== 提示框 ===== */
+  .tip{border-left:3px solid var(--accent-2);background:rgba(47,212,167,.08);border-radius:0 12px 12px 0;padding:18px 22px;margin:22px 0}
+  .tip.warn{border-color:var(--warn);background:rgba(255,180,84,.08)}
+  .tip.danger{border-color:var(--danger);background:rgba(255,107,107,.08)}
+  .tip h4{margin-bottom:6px;font-size:15px}
+  .tip p{color:var(--text-soft);font-size:14.5px}
+
+  /* ===== 术语表 ===== */
+  .glossary{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .term{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .term h4{color:var(--accent);font-size:15.5px;margin-bottom:6px}
+  .term p{color:var(--text-soft);font-size:14px}
+
+  /* ===== 时间线步骤 ===== */
+  .steps{counter-reset:step;display:grid;gap:14px}
+  .step-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:center}
+  .step-item::before{
+    counter-increment:step;content:counter(step);
+    width:44px;height:44px;border-radius:12px;background:rgba(78,161,255,.14);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;
+  }
+  .step-item p{color:var(--text-soft);font-size:15px}
+  .step-item b{color:var(--text)}
+
+  .mt12{margin-top:12px}
+  .mt14{margin-top:14px}
+  .mt22{margin-top:22px}
+
+  /* ===== 键盘可访问性 ===== */
+  a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+  .skip-link{
+    position:absolute;left:-9999px;top:0;z-index:200;
+    background:var(--accent);color:#08111a;font-weight:700;
+    padding:10px 18px;border-radius:0 0 10px 0;text-decoration:none;
+  }
+  .skip-link:focus{left:0}
+
+  footer{padding:36px 0 56px;color:var(--muted);font-size:13.5px;text-align:center}
+
+  /* ===== 打印 ===== */
+  @media print{
+    header.nav,.skip-link{display:none}
+    body{background:#fff;color:#111}
+    .card,.tip,.tree-box,.table-wrap,.term,.step-item,.part{background:#fff;border-color:#bbb}
+    .hero,section{border-bottom:1px solid #bbb}
+    section{page-break-inside:avoid}
+    .sec-no,.term h4{color:#0a7d5a}
+    .card p,.tip p,.term p,.compare td,.step-item p,.hero p.lead{color:#333}
+    .flow-step::before{background:#ccc}
+  }
+
+  @media (max-width:640px){
+    .hero{padding:44px 0 32px}
+    .nav-inner{height:auto;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 0 8px;justify-content:flex-start}
+    nav.links{
+      width:100%;flex-wrap:nowrap;gap:16px;overflow-x:auto;
+      padding:2px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    }
+    nav.links::-webkit-scrollbar{display:none}
+    nav.links a{white-space:nowrap;font-size:13px;flex:none}
+    section{scroll-margin-top:112px}
+    .flow-step{grid-template-columns:44px 1fr;gap:14px}
+    .flow-num{width:44px;height:44px;font-size:15px}
+    .flow-step::before{left:21px}
+  }
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "重装系统时，你不知道的那些事 · Windows 安装原理一次讲透",
+ "description": "从主板固件、Windows PE、启动 U 盘、磁盘分区表到文件系统与保留分区，把 Windows 安装背后的完整原理拆给你看。",
+ "url": "https://dujeongil-galaxy.github.io/windows-install-principle/",
+ "mainEntityOfPage": "https://dujeongil-galaxy.github.io/windows-install-principle/",
+ "inLanguage": "zh-CN",
+ "author": {
+  "@type": "Person",
+  "name": "dujeongil-galaxy",
+  "url": "https://dujeongil-galaxy.github.io/"
+ },
+ "publisher": {
+  "@type": "Organization",
+  "name": "dujeongil-galaxy",
+  "url": "https://dujeongil-galaxy.github.io/"
+ },
+ "about": [
+  "Windows 安装",
+  "UEFI 固件",
+  "Windows PE",
+  "GPT 分区表",
+  "文件系统"
+ ],
+ "isAccessibleForFree": true
+}
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">跳到正文</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <div class="brand">Windows<span>安装原理</span>拆解</div>
+    <nav class="links">
+      <a href="#why">先想清楚</a>
+      <a href="#firmware">固件启动</a>
+      <a href="#usb">启动 U 盘</a>
+      <a href="#pe">Windows PE</a>
+      <a href="#disk">分区与表</a>
+      <a href="#fs">文件系统</a>
+      <a href="#reserve">保留分区</a>
+      <a href="#flow">完整流程</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ===== Hero ===== -->
+<section class="hero">
+  <div class="wrap">
+    <span class="tag"># 重装系统 · 电脑知识 · 计算机原理</span>
+    <h1>重装系统时，你不知道的那些事<br><em>一次讲透 Windows 是怎么被装上去的</em></h1>
+    <p class="lead">硬盘里明明没有操作系统，安装程序为什么还能跑？鼠标键盘为什么能动？一个十几块钱的 U 盘，凭什么能让一台空电脑开机？这一页把固件、PE、分区、文件系统和那些莫名其妙的小分区，从头到尾拆给你看。</p>
+    <div class="hero-meta">
+      <span><b>核心线索：</b>开机自检 → 固件找启动项 → 启动 PE → 分区写镜像 → 首次引导</span>
+      <span><b>适用：</b>UEFI / GPT 主流新电脑</span>
+    </div>
+
+    <div class="questions">
+      <div class="qcard">
+        <div class="q">疑问一</div>
+        <p>平时装微信、浏览器都得先进 Windows 双击安装程序，那 Windows 自己又是靠谁装上去的？</p>
+      </div>
+      <div class="qcard">
+        <div class="q">疑问二</div>
+        <p>重装时把原来的系统分区格式化掉了，操作系统都没了，安装程序为什么还能正常运行？</p>
+      </div>
+      <div class="qcard">
+        <div class="q">疑问三</div>
+        <p>只想装一个 Windows，装完硬盘上为什么多出好几个分区，有的几百 MB，有的只有 16 MB？</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 1. Windows 到底是什么 ===== -->
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">01 / 先搞清楚</div>
+      <h2>Windows 不只是桌面和任务栏</h2>
+      <p>看到的桌面、开始菜单、图标，只是操作系统提供给人操作的一部分界面；真正在后台忙的事情，平时基本看不见。</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="icon">⚙️</span>操作系统在管什么</h3>
+        <ul>
+          <li>把程序从硬盘加载到内存，由 CPU 执行代码</li>
+          <li>把鼠标、键盘的输入传给对应程序</li>
+          <li>协调多个软件争抢 CPU、内存、磁盘读写的先后</li>
+          <li>隔离进程：一个软件不能随便改另一个软件的内存数据</li>
+          <li>向上层应用提供文件读写、设备调用等标准接口</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="icon">🧩</span>应用不用操心底层细节</h3>
+        <p>比如微信要读一张照片，它只需要调用 Windows 提供的文件读取接口；至于照片存在机械盘还是固态盘、底层走什么协议，由操作系统和驱动处理。</p>
+        <div class="tip">
+          <h4>如果把装着 Windows 的硬盘换成一块全新硬盘</h4>
+          <p>CPU、内存、显卡都还在，硬件完好，但硬盘里已经没有 Windows——这正是装机教程要面对的起点。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 2. 固件：Windows 启动之前就已经有程序在工作 ===== -->
+<section id="firmware">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">02 / 最底层</div>
+      <h2>开机那一刻，先跑起来的不是 Windows</h2>
+      <p>空硬盘开机，依然能看到主板 LOGO、进主板设置、看到 CPU 型号、内存容量、风扇转速和那块固态——说明在 Windows 运行之前，电脑里就已经有程序在工作了。</p>
+    </div>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-body">
+          <h3>主板闪存芯片里的固件</h3>
+          <p>主板厂商在出厂前，把一套程序写进主板上一颗容量不大的闪存芯片。日常俗称 BIOS；严格说新电脑大多用的是 UEFI 固件，只是「BIOS」这个名字一直被叫到今天。</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-body">
+          <h3>供电复位后，CPU 从规定位置取指令</h3>
+          <p>按下开机键，经过供电、复位等准备工作，CPU 从规定的起始位置开始执行主板固件代码。这时候 Windows 还安安静静待在硬盘里——而空硬盘上连 Windows 都没有。</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-body">
+          <h3>初始化硬件 + 开机自检（POST）</h3>
+          <p>固件确定内存条数量、容量与运行参数；初始化显卡、键盘、存储控制器等必要硬件；识别有几块硬盘、有没有 U 盘、哪些设备可以启动。</p>
+          <div class="tip warn">
+            <h4>自检都没过，重装系统是没用的</h4>
+            <p>内存条没插好时，开机亮故障灯甚至没有画面，电脑压根还没走到运行 Windows 那一步——这种情况把系统装八遍也解决不了问题。</p>
+          </div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-body">
+          <h3>按启动顺序寻找下一个启动程序</h3>
+          <p>准备工作做完，固件要找一个能继续运行下去的启动程序。平时开机按保存好的启动顺序找 Windows 启动管理器；硬盘是空的，自然找不到，于是显示「找不到启动设备」，或直接进入主板设置界面。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 3. 启动 U 盘：为什么直接把 ISO 拷进去不行 ===== -->
+<section id="usb">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">03 / 安装介质</div>
+      <h2>启动 U 盘：固件只认约定好的位置</h2>
+      <p>很多第一次装系统的人，会把几个 G 的 ISO 文件直接复制进 U 盘，结果插上去怎么都启动不了。问题不在 U 盘，而在于固件不会主动帮你打开 ISO 翻找安装程序。</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="icon">💿</span>ISO 是什么</h3>
+        <p>ISO 是把一张安装光盘里的文件和目录结构，按光盘镜像格式保存成的一个文件。打开后能看到 boot、EFI、sources 等文件夹和 setup.exe。光驱淘汰后，U 盘成了最常见的安装工具。</p>
+      </div>
+      <div class="card">
+        <h3><span class="icon">📍</span>UEFI 约定的启动路径</h3>
+        <p>在 64 位 UEFI 电脑上，固件会按约定去可移动介质上寻找特定位置的启动文件：</p>
+        <div class="tree-box mt14">
+          <div class="tree"><span class="dir">EFI</span> / <span class="dir">BOOT</span> / <span class="file">BOOTX64.EFI</span></div>
+        </div>
+        <p class="mt12">这就像大家提前约好的一件事：把启动程序放在这个位置，固件按规则去找，通过必要检查后加载执行。</p>
+      </div>
+    </div>
+
+    <div class="table-wrap mt22">
+      <table class="compare">
+        <thead>
+          <tr><th>制作方式</th><th>背后做了什么</th><th>特点</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>微软官方工具 / Rufus</td>
+            <td>把 U 盘整理成电脑可识别、可启动的样子：准备分区与文件系统、放置启动文件和 Windows 安装文件</td>
+            <td>最直接的标准做法，安装文件按规范摆放</td>
+          </tr>
+          <tr>
+            <td>Ventoy</td>
+            <td>先在 U 盘上装好自己的启动程序；电脑先运行 Ventoy，再由它处理后面的镜像启动</td>
+            <td>做好后可以直接往里面复制 ISO 文件，中间多了一层引导环节</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip">
+      <h4>插上 U 盘后的动作</h4>
+      <p>重启进入启动菜单，选中 U 盘，稍等片刻，Windows 安装界面就出现了。此时固件已经完成「把控制权交给 U 盘上启动程序」这一步。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 4. Windows PE：安装程序到底跑在哪里 ===== -->
+<section id="pe">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">04 / 临时环境</div>
+      <h2>回答开头的问题：安装程序跑在 PE 里</h2>
+      <p>给电脑安装 Windows 时，通常会先启动一个精简的 Windows——Windows PE（Windows Preinstallation Environment，Windows 预安装环境），维修师傅平时直接叫「PE」。它是微软为安装、部署和维修系统准备的轻量级操作环境。</p>
+    </div>
+
+    <div class="tree-box">
+      <div class="tree">
+        <span class="dir">sources</span> 文件夹里两个最重要的文件：<br><br>
+        <span class="file">boot.wim</span> <span class="note">—— 装着启动安装环境所需的 Windows PE 映像</span><br>
+        <span class="file">install.wim / install.esd</span> <span class="note">—— 装着最终要装进电脑的 Windows 系统映像</span><br>
+        <span class="file">install.swm</span> <span class="note">—— 部分介质里被拆分的映像文件（swm）</span>
+      </div>
+    </div>
+
+    <div class="tip warn">
+      <h4>为什么 U 盘里会出现「被拆开」的安装文件</h4>
+      <p>制作启动 U 盘时，U 盘一般被格式化成 FAT32——UEFI 固件对 FAT32 的支持最通用。但 FAT32 有一条硬限制：单个文件最大只能 4 GB，而现在 Windows 的 <b>install.wim</b> 往往超过 4 GB。官方工具的处理办法是把它拆成几个不超过 4 GB 的分片，也就是 sources 里的 <b>install.swm</b>、<b>install2.swm</b> 这一串。安装程序识别到分片后会依次读取、拼回完整映像。所以看到 swm 既不是文件坏了，也不是被谁删改过，不用急着重新下载。</p>
+    </div>
+
+    <div class="grid-2 mt22">
+      <div class="card">
+        <h3><span class="icon">🏠</span>像搬新家先请师傅进门</h3>
+        <p>家具还没搬进去之前，安装师傅总得先带着工具进门干活；不能指望一张还没组装好的桌子，自己拿起螺丝刀把自己装好。PE 就是这个先到场的安装与维修环境。</p>
+      </div>
+      <div class="card">
+        <h3><span class="icon">💾</span>PE 被加载到内存里运行</h3>
+        <p>从 U 盘启动后，引导程序把 PE 映像加载到内存，建立一个可运行的临时系统环境。鼠标能动、键盘能用，安装程序可以访问硬盘、给硬盘分区、把 U 盘里的系统映像写入硬盘。</p>
+      </div>
+    </div>
+
+    <div class="tip warn">
+      <h4>为什么格式化掉旧系统分区，安装程序还活着？</h4>
+      <p>因为现在负责干活的是刚从 U 盘启动起来的 PE 环境，它不在被格式化的那块硬盘上。但别顺手把 U 盘拔了：PE 环境虽然已在内存运行，后面要安装的几个 G 系统映像可能还留在 U 盘里等着被读取。</p>
+    </div>
+
+    <div class="tip">
+      <h4>安装界面里那个 X 盘是哪来的？</h4>
+      <p>在安装界面打开命令提示符，经常能看到一个 X 盘——电脑明明只有一块空硬盘加一个 U 盘。这个 X 盘通常就是 PE 环境使用的内存盘。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 5. 磁盘分区：MBR 与 GPT ===== -->
+<section id="disk">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">05 / 磁盘组织</div>
+      <h2>分区：在一块连续存储空间上画边界</h2>
+      <p>全新硬盘上本来就没有 C 盘、D 盘。硬盘可以想象成一大段连续编号的存储空间，可以往某个位置写数据，也可以从某个位置读数据。想拿一部分装系统、剩下部分存个人文件，最直接的做法就是画一条边界。</p>
+    </div>
+
+    <div class="card">
+      <h3>这条线画在哪，怎么记下来？</h3>
+      <p>关机再开机，电脑必须知道昨天的边界画在哪里：第一块分区从哪开始、到哪结束，第二块分区有多大、准备用来干什么。这些信息要靠磁盘上的<b>分区表</b>记录。常听到的 MBR 和 GPT，就是两种不同的磁盘分区组织方式。</p>
+    </div>
+
+    <div class="table-wrap mt22">
+      <table class="compare">
+        <thead>
+          <tr><th>对比项</th><th>MBR</th><th>GPT</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>年代</td>
+            <td>较早的传统方案</td>
+            <td>随 UEFI 普及的新方案</td>
+          </tr>
+          <tr>
+            <td>容量限制</td>
+            <td>512 字节逻辑区条件下，直接管理容量约 2 TB</td>
+            <td>支持更大容量磁盘</td>
+          </tr>
+          <tr>
+            <td>分区数量</td>
+            <td>传统 MBR 分区表只有四个主分区表项</td>
+            <td>支持更多分区</td>
+          </tr>
+          <tr>
+            <td>可靠性</td>
+            <td>结构简单，备份机制弱</td>
+            <td>设计了分区表备份与校验机制</td>
+          </tr>
+          <tr>
+            <td>常见搭配</td>
+            <td>Legacy 引导</td>
+            <td>UEFI 引导；装 Windows 11 通常要求 UEFI + GPT</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 6. 文件系统 ===== -->
+<section id="fs">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">06 / 数据落盘</div>
+      <h2>分好区，还不能直接存照片</h2>
+      <p>分好区只是划出了边界；想往里面存一万张照片，每张照片叫什么名字、占多大空间、放在什么位置，都得有一套规则来记录。这套规则就是文件系统。</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="icon">📁</span>文件系统负责什么</h3>
+        <ul>
+          <li>记录文件名、目录层级与时间属性</li>
+          <li>跟踪每个文件占用的磁盘空间位置</li>
+          <li>管理空闲空间，决定新数据写到哪里</li>
+          <li>保证目录与文件元数据可被系统读取</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="icon">🔗</span>整条链路的位置</h3>
+        <p>固件引导 → PE 临时环境 → 磁盘分区表划分边界 → 文件系统在分区内组织文件与目录。分区和文件系统是两层不同的东西：分区表管「空间怎么切」，文件系统管「文件怎么放」。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 7. 那些莫名其妙的小分区 ===== -->
+<section id="reserve">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">07 / 保留分区</div>
+      <h2>装完系统多出的几个小分区，是干什么的</h2>
+      <p>UEFI + GPT 方式安装 Windows 时，除了装系统和存数据的大分区，固件、系统本身和恢复环境还需要几个独立分区来存放引导程序、保留空间和恢复工具。它们体积小、平时在「此电脑」里也不显示盘符。</p>
+    </div>
+    <div class="disk">
+      <div class="part efi">
+        <div>
+          <div class="name">EFI 系统分区（ESP）</div>
+          <div class="size">存放 UEFI 引导程序、驱动和启动配置</div>
+        </div>
+        <div class="size">约数百 MB</div>
+      </div>
+      <div class="part msr">
+        <div>
+          <div class="name">MSR 保留分区</div>
+          <div class="size">供 Windows 内部管理使用的保留空间，不分配盘符</div>
+        </div>
+        <div class="size">容量很小（常见 16 MB 级别）</div>
+      </div>
+      <div class="part rec">
+        <div>
+          <div class="name">恢复分区（WinRE）</div>
+          <div class="size">存放 Windows 恢复环境，用于启动修复、系统还原、「重置此电脑」</div>
+        </div>
+        <div class="size">常见 500 MB ~ 1 GB</div>
+      </div>
+      <div class="part data">
+        <div>
+          <div class="name">Windows 系统分区 / 数据分区</div>
+          <div class="size">安装系统与存放个人文件的主分区</div>
+        </div>
+        <div class="size">按你的容量规划划分</div>
+      </div>
+    </div>
+    <div class="tip danger">
+      <h4>不要手动删除这些小分区</h4>
+      <p>ESP 被删掉或损坏，电脑将无法引导进系统；MSR 被删可能影响后续分区与系统功能；恢复分区被删，「启动修复」「重置此电脑」会失效，系统大版本更新也可能因为找不到恢复环境而报错。在「此电脑」里看不到它们，不代表它们可以随便格式化。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 8. 完整安装流程 ===== -->
+<section id="flow">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">08 / 串起来</div>
+      <h2>一次完整安装，背后依次发生了什么</h2>
+      <p>把前面的环节按时间顺序串起来，就是从一块空硬盘到进入 Windows 桌面的完整链路。</p>
+    </div>
+    <div class="steps">
+      <div class="step-item"><p><b>准备安装介质：</b>用官方工具、Rufus 或 Ventoy 把 ISO 整理成可被固件识别启动的 U 盘。</p></div>
+      <div class="step-item"><p><b>开机自检 POST：</b>主板固件初始化内存、显卡、键盘和存储设备，检查硬件是否就绪。</p></div>
+      <div class="step-item"><p><b>选择 U 盘启动：</b>在启动菜单选中 U 盘，固件按约定路径找到 BOOTX64.EFI 并加载执行。</p></div>
+      <div class="step-item"><p><b>进入 Windows PE：</b>引导程序把 boot.wim 对应的 PE 映像加载进内存，临时系统环境就绪。</p></div>
+      <div class="step-item"><p><b>选择安装位置：</b>安装程序识别未分配空间，按规划创建分区，选择磁盘分区表方式（UEFI 对应 GPT）。</p></div>
+      <div class="step-item"><p><b>写入系统映像：</b>把 install.wim / install.esd 中的 Windows 映像写入目标分区，过程中不要拔出 U 盘。</p></div>
+      <div class="step-item"><p><b>首次引导：</b>安装程序部署完成后重启，固件从硬盘上的 EFI 分区引导 Windows，进入初始设置流程。</p></div>
+    </div>
+
+    <div class="tip">
+      <h4>一句话总结</h4>
+      <p>电脑先靠主板固件自检并寻找启动程序；U 盘把精简的 Windows PE 送进内存临时运行；PE 负责把真正的系统映像写进按分区表组织好、并格式化为文件系统的硬盘；最后硬盘上的引导分区把新装的 Windows 带起来。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 术语表 ===== -->
+<section id="glossary">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">附录</div>
+      <h2>关键术语速查</h2>
+    </div>
+    <div class="glossary">
+      <div class="term"><h4>BIOS / UEFI</h4><p>写入主板闪存的固件程序；开机后最先运行，负责硬件初始化与启动引导。新电脑主流为 UEFI。</p></div>
+      <div class="term"><h4>POST 开机自检</h4><p>固件在加载操作系统前对内存、显卡、键盘、存储等硬件做的检查；自检不通过通常不会进入系统。</p></div>
+      <div class="term"><h4>Windows PE</h4><p>Windows 预安装环境，一个轻量级临时系统，用于安装、部署和维修；安装时运行在内存中。</p></div>
+      <div class="term"><h4>boot.wim / install.wim(.esd)</h4><p>sources 目录下的两个核心映像：前者是 PE 环境，后者是最终安装的 Windows 系统。</p></div>
+      <div class="term"><h4>MBR / GPT</h4><p>两种磁盘分区表组织方式。MBR 容量与分区数受限，常配 Legacy；GPT 容量大、分区多、有备份校验，常配 UEFI。</p></div>
+      <div class="term"><h4>ESP / MSR</h4><p>EFI 系统分区存放引导程序；MSR 是 Windows 内部保留分区。二者通常不显示盘符，不能随意删除。</p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    本页内容基于「重装系统时，你不知道的那些事！一次讲透 Windows 安装原理」科普视频整理，用于本地学习预览。<br>
+    装机前请务必备份 C 盘与桌面的重要资料；分区、格式化操作前再次确认目标磁盘。
+  </div>
+</footer>
+
+</body>
+</html>
