@@ -2,6 +2,8 @@
 
 # Windows インストールの仕組み · windows-install-principle
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 「OS を入れ直すとき、知らないうちに起きていること」——マザーボードのファームウェア、起動 USB メモリ、Windows PE から、パーティションテーブル、ファイルシステム、そしてインストール後に増える予約パーティションまで、Windows がどうやってディスクに入るのかを 1 ページで通しで解説します。
 
 ## 公開ページ

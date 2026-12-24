@@ -2,6 +2,8 @@
 
 # Windows 安装原理 · windows-install-principle
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 「重装系统时，你不知道的那些事」：一页讲透 Windows 到底是怎么被装上去的——从主板固件、启动 U 盘、Windows PE，到分区表、文件系统，以及装完系统后多出来的那几个保留分区。
 
 ## 在线访问

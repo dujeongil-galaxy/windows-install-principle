@@ -2,6 +2,8 @@
 
 # Windows Install Internals · windows-install-principle
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 "The things you never knew about reinstalling Windows": a single page that explains, end to end, how Windows actually gets onto a disk — from motherboard firmware and the bootable USB stick, through Windows PE, partition tables and file systems, down to the extra reserved partitions left behind after installation.
 
 ## Live

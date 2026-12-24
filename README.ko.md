@@ -2,6 +2,8 @@
 
 # Windows 설치 원리 · windows-install-principle
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 "윈도우를 다시 설치할 때, 당신이 모르는 것들" — 메인보드 펌웨어, 부팅 USB, Windows PE부터 파티션 테이블, 파일 시스템, 그리고 설치 후에 생기는 예약 파티션까지, Windows가 어떻게 디스크에 설치되는지를 한 페이지에서 끝까지 설명합니다.
 
 ## 온라인 페이지
