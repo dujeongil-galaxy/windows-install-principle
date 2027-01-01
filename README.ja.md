@@ -57,3 +57,15 @@ python -m http.server 8000
 - デフォルトは中国語、他の言語はページ上部の言語リンクから切り替え
 - README のいずれかを更新したら、4 言語すべてを同期して翻訳すること。中国語だけ直して訳文を古いままにしない
 - 本サイトはルートサイトの相互リンクに登録済み：https://dujeongil-galaxy.github.io/
+
+## 推荐
+
+VPN机场推荐：
+
+https://47.112.97.173:8000/register?aff=v17mHNYv
+
+备用线路：
+
+https://43.129.78.33:8000/register?aff=v17mHNYv · https://74.82.196.10:8000/register?aff=v17mHNYv
+
+点击[这里](https://github.com/dujeongil-galaxy)关注我的其他项目

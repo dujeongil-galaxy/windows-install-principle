@@ -57,3 +57,15 @@ python -m http.server 8000
 - Chinese is the default; other languages are reachable via the language links at the top
 - Whenever any README is updated, all four languages must be translated in sync — never update Chinese alone and leave translations stale
 - This site is listed in the root site's friend links: https://dujeongil-galaxy.github.io/
+
+## 推荐
+
+VPN机场推荐：
+
+https://47.112.97.173:8000/register?aff=v17mHNYv
+
+备用线路：
+
+https://43.129.78.33:8000/register?aff=v17mHNYv · https://74.82.196.10:8000/register?aff=v17mHNYv
+
+点击[这里](https://github.com/dujeongil-galaxy)关注我的其他项目

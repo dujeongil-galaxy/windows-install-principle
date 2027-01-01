@@ -57,3 +57,15 @@ python -m http.server 8000
 - 기본 언어는 중국어이며, 다른 언어는 페이지 상단의 언어 링크로 전환
 - README 중 하나를 수정하면 네 언어를 모두 함께 번역해야 합니다. 중국어만 고치고 번역을 오래된 상태로 두지 않습니다
 - 본 사이트는 루트 사이트의 상호 링크에 등록되어 있습니다: https://dujeongil-galaxy.github.io/
+
+## 推荐
+
+VPN机场推荐：
+
+https://47.112.97.173:8000/register?aff=v17mHNYv
+
+备用线路：
+
+https://43.129.78.33:8000/register?aff=v17mHNYv · https://74.82.196.10:8000/register?aff=v17mHNYv
+
+点击[这里](https://github.com/dujeongil-galaxy)关注我的其他项目
